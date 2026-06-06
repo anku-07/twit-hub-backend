@@ -67,6 +67,7 @@ const createPost = async (req, res) => {
   }
 };
 
+//Get My Posts
 const getMyPosts = async (req, res) => {
   try {
     const token = req.headers.authorization?.split(" ")[1];
@@ -90,7 +91,6 @@ const getMyPosts = async (req, res) => {
 };
 
 // get by id
-
 const updatePost = async (req, res) => {
   try {
     const token = req.headers.authorization?.split(" ")[1];
@@ -146,4 +146,54 @@ const updatePost = async (req, res) => {
   }
 };
 
-module.exports = { getAllPosts, createPost, updatePost, getMyPosts };
+// toggle like
+
+const toggleLike = async (req, res) => {
+  try {
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) {
+      return res.status(401).json({
+        message: "Token not found",
+      });
+    }
+
+    const decoded = jwt.verify(token, env.jwtSecret);
+
+    const post = await postModel.findById(req.params.id);
+
+    if (!post) {
+      return res.status(404).json({
+        message: "Post not found",
+      });
+    }
+
+    const alreadyLiked = post.likes.some((id) => id.toString() === decoded.id);
+
+    if (alreadyLiked) {
+      post.likes.pull(decoded.id);
+    } else {
+      post.likes.push(decoded.id);
+    }
+
+    await post.save();
+
+    return res.status(200).json({
+      message: alreadyLiked
+        ? "Post unliked successfully"
+        : "Post liked successfully",
+      likesCount: post.likes.length,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: error,
+    });
+  }
+};
+
+module.exports = {
+  getAllPosts,
+  createPost,
+  updatePost,
+  getMyPosts,
+  toggleLike,
+};
