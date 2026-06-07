@@ -1,7 +1,9 @@
 const jwt = require("jsonwebtoken");
 const env = require("../config/env.config");
 const userModel = require("../models/user.model");
+const postModel = require("../models/post.model");
 
+// Get my profile
 const getMyProfile = async (req, res) => {
   try {
     const token = req.headers.authorization?.split(" ")[1];
@@ -33,6 +35,7 @@ const getMyProfile = async (req, res) => {
   }
 };
 
+// Update my profile
 const updateProfile = async (req, res) => {
   try {
     const token = req.headers.authorization?.split(" ")[1];
@@ -45,7 +48,7 @@ const updateProfile = async (req, res) => {
 
     const decoded = jwt.verify(token, env.jwtSecret);
 
-    const { name, username, bio,city, avatar, coverImage } = req.body;
+    const { name, username, bio, city, avatar, coverImage } = req.body;
 
     const updatedUser = await userModel
       .findByIdAndUpdate(
@@ -75,4 +78,42 @@ const updateProfile = async (req, res) => {
   }
 };
 
-module.exports = { getMyProfile, updateProfile };
+// Get User Profile
+
+const getUserProfile = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    const user = await userModel.findById(userId).select("-password");
+
+    if (!user) {
+      return res.status(404).json({
+        message: "user not found",
+      });
+    }
+
+    console.log("user details", user);
+
+    const userPosts = await postModel
+      .find({
+        author: userId,
+      })
+      .populate("author", "name username avatar")
+      .sort({ createdAt: -1 });
+
+
+    res.status(200).json({
+      message: "user data fetched successfully",
+      data: {
+        user,
+        posts: userPosts,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: error,
+    });
+  }
+};
+
+module.exports = { getMyProfile, updateProfile, getUserProfile };
